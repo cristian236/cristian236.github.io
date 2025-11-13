@@ -1,1 +1,105 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Google Sign-In — Demo</title>
 
+  <meta name="google-signin-client_id" content="659503607577-2s02po8a24a5fekmalal56gbpedarvbe.apps.googleusercontent.com">
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 3rem auto; max-width: 720px; line-height: 1.5; }
+    header { margin-bottom: 2rem; }
+    .caixa { border: 1px solid #e5e7eb; border-radius: 12px; padding: 1.25rem; }
+    #boto-sortir { display: none; padding: .6rem 1rem; border-radius: 10px; border: 1px solid #e5e7eb; cursor: pointer; }
+    #missatge-benvinguda { display: none; }
+    code { background: #f9fafb; padding: 0 .35rem; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Prova de Google Sign-In</h1>
+    <p>Inicia sessió amb el botó de Google i comprova l'<code>ID Token</code> a la consola del navegador (F12 → Console).</p>
+  </header>
+
+  <div id="g_id_onload"
+       data-client_id="659503607577-2s02po8a24a5fekmalal56gbpedarvbe.apps.googleusercontent.com"
+       data-callback="onSignIn"
+       data-auto_prompt="false">
+  </div>
+
+  <div class="g_id_signin"
+       data-type="standard"
+       data-size="large"
+       data-theme="outline"
+       data-text="signin_with"
+       data-shape="rectangular"
+       data-logo_alignment="left">
+  </div>
+
+  <h2 id="missatge-benvinguda">Benvingut/da!</h2>
+  <p id="detalls-usuari" style="display:none;"></p>
+
+  <!-- Botó de desconnexió -->
+  <button id="boto-sortir" onclick="signOut()">Desconnectar</button>
+
+  <div class="caixa" style="margin-top:2rem;">
+    <strong>Prova:</strong>
+    <ol>
+      <li>Obre la consola (F12) abans d’iniciar sessió.</li>
+      <li>Fes clic a “Sign in with Google”.</li>
+      <li>Observa l’<em>ID Token</em> i les dades decodificades (nom, email) a la consola.</li>
+      <li>Prem “Desconnectar” per ocultar el missatge i tornar a mostrar el botó.</li>
+    </ol>
+  </div>
+
+  <script>
+    // Utilitat: decodificar un JWT (només per a demostració en client)
+    function parseJwt (token) {
+      const base64Url = token.split('.')[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+      }).join(''));
+      return JSON.parse(jsonPayload);
+    }
+
+    // Callback de Google Identity Services
+    function onSignIn(response) {
+      const id_token = response.credential;
+      console.log("ID Token:", id_token);
+
+      const payload = parseJwt(id_token);
+      console.log("Payload decodificat:", payload);
+
+      // Mostrar benvinguda + botó desconnexió; amagar botó de sign-in
+      document.getElementById('boto-sortir').style.display = 'inline-block';
+      document.querySelector('.g_id_signin').style.display = 'none';
+
+      const benv = document.getElementById('missatge-benvinguda');
+      const det = document.getElementById('detalls-usuari');
+      benv.textContent = `Benvingut/da, ${payload.name || 'usuari'}!`;
+      benv.style.display = 'block';
+      det.textContent = `Has iniciat sessió com ${payload.email || '(email no disponible)'}.`;
+      det.style.display = 'block';
+    }
+
+    function signOut() {
+      // Amagar missatge i detalls
+      document.getElementById('missatge-benvinguda').style.display = 'none';
+      document.getElementById('detalls-usuari').style.display = 'none';
+
+      // Mostrar el botó de sign-in i amagar el de sortida
+      document.querySelector('.g_id_signin').style.display = 'block';
+      document.getElementById('boto-sortir').style.display = 'none';
+
+      if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.disableAutoSelect();
+      }
+      console.log("Sessió tancada (UI).");
+    }
+  </script>
+</body>
+</html>
